@@ -14101,5 +14101,398 @@ OFÍCIO OU TOMBO";OBS;MÉDIA;SITUAÇÃO
 })();
 </script>
 
+
+<!-- ═══════════ RELATÓRIO: MÉDIA MENSAL DE ENTREGAS (adicionado) ═══════════ -->
+<style>
+#mmModal{position:fixed;inset:0;z-index:10000;background:rgba(10,46,26,.55);display:none;align-items:center;justify-content:center;padding:12px}
+#mmModal.open{display:flex}
+#mmBox{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);width:100%;max-width:1120px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}
+#mmBox header{padding:16px 20px;background:var(--g2);color:#fff;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+#mmBox header button{background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer}
+.mm-filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 14px;padding:14px 20px;background:var(--surface2);border-bottom:1px solid var(--border);align-items:end}
+.mm-filtros label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:700;color:var(--text-2)}
+.mm-filtros select{font-family:inherit;font-size:.85rem;padding:9px 10px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:#fff;color:var(--text)}
+.mm-filtros select:focus{outline:none;border-color:var(--g4)}
+.mm-filtros label.mm-check{flex-direction:row;align-items:center;gap:8px;padding-bottom:10px;font-size:.8rem}
+#mmBody{padding:16px 20px;overflow:auto;flex:1}
+.mm-note{font-size:.76rem;color:var(--text-2);margin-bottom:12px;line-height:1.5}
+.mm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}
+.mm-card{background:var(--g-pale);border:1px solid var(--border);border-radius:var(--r-md);padding:12px 14px}
+.mm-card .v{font-size:1.45rem;font-weight:700;color:var(--g2);font-family:'DM Mono',monospace}
+.mm-card .l{font-size:.68rem;color:var(--text-2);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.mm-h{font-size:.88rem;font-weight:700;color:var(--g2);margin:4px 0 8px}
+.mm-wrap{overflow:auto;border:1px solid var(--border);border-radius:var(--r-md);margin-bottom:18px;max-height:52vh}
+#mmBox .mm-wrap table{width:100%;border-collapse:collapse;font-size:.8rem}
+#mmBox .mm-wrap th{position:sticky;top:0;background:var(--g2);color:#fff;padding:8px 10px;text-align:right;white-space:nowrap;font-weight:700;cursor:default}
+#mmBox .mm-wrap td{padding:7px 10px;border-top:1px solid var(--border);text-align:right;white-space:nowrap;background:#fff}
+#mmBox .mm-wrap th.l,#mmBox .mm-wrap td.l{text-align:left}
+#mmBox .mm-wrap td.l{white-space:normal;min-width:160px}
+#mmBox .mm-wrap td.hl{font-weight:700;color:var(--g3)}
+#mmBox .mm-wrap tr.tot td{font-weight:700;background:var(--g-pale)}
+#mmBox footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;background:var(--surface2)}
+#mmBox footer button{padding:9px 18px;border-radius:var(--r-sm);font-weight:700;font-family:inherit;cursor:pointer;border:1.5px solid var(--g4);background:#fff;color:var(--g3)}
+#mmBox footer button.primary{background:var(--g3);color:#fff;border-color:var(--g3)}
+</style>
+
+<div id="mmModal" aria-hidden="true">
+  <div id="mmBox" role="dialog" aria-modal="true">
+    <header><span>📈 Média mensal de entregas</span><button type="button" id="mmClose" aria-label="Fechar">✕</button></header>
+    <div class="mm-filtros">
+      <label>Escola / Destino
+        <select id="mmEscola"></select>
+      </label>
+      <label>Período
+        <select id="mmPeriodo">
+          <option value="all">Todo o período</option>
+          <option value="3">Últimos 3 meses</option>
+          <option value="6">Últimos 6 meses</option>
+          <option value="12">Últimos 12 meses</option>
+        </select>
+      </label>
+      <label>Dividir a média por
+        <select id="mmDivisor">
+          <option value="periodo">Todos os meses do período</option>
+          <option value="primeira">Meses desde a 1ª entrega da escola</option>
+          <option value="comentrega">Somente meses com entrega</option>
+        </select>
+      </label>
+      <label>Mostrar
+        <select id="mmVisao">
+          <option value="esc">Resumo por escola</option>
+          <option value="prod">Produtos a entregar por mês</option>
+        </select>
+      </label>
+      <label id="mmBuscaWrap" style="display:none">Buscar produto
+        <input type="text" id="mmBusca" placeholder="Ex.: caderno, prato..." style="font-family:inherit;font-size:.85rem;padding:9px 10px;border:1.5px solid var(--border);border-radius:var(--r-sm);background:#fff">
+      </label>
+      <label class="mm-check"><input type="checkbox" id="mmSemEmp"> Excluir empréstimos</label>
+    </div>
+    <div id="mmBody"></div>
+    <footer>
+      <button type="button" id="mmXls">⬇ Exportar XLS</button>
+      <button type="button" id="mmPdf">⬇ Exportar PDF</button>
+      <button type="button" id="mmFechar" class="primary">Fechar</button>
+    </footer>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  var WD = {'domingo':0,'segunda-feira':1,'terça-feira':2,'terca-feira':2,'quarta-feira':3,'quinta-feira':4,'sexta-feira':5,'sábado':6,'sabado':6};
+  var last = null; // último relatório gerado (para exportar)
+
+  function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function toast(m,t){ if (typeof showToast === 'function') showToast(m, t || 'success'); }
+  function col(nome, idx){ return (typeof COLS !== 'undefined' && COLS && COLS[nome] != null) ? COLS[nome] : idx; }
+  function fmt(n, d){ return (n || 0).toLocaleString('pt-BR', {minimumFractionDigits: 0, maximumFractionDigits: d == null ? 1 : d}); }
+  function mkLabel(k){ return MES[k % 12] + '/' + Math.floor(k / 12); }
+  function soma(a){ var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
+  function zeros(n){ var a = []; for (var i = 0; i < n; i++) a.push(0); return a; }
+  function $(id){ return document.getElementById(id); }
+
+  // Quantidade: aceita "1.650" (milhar), "1,5" (decimal) e "12"
+  function num(v){
+    var s = (v == null ? '' : String(v)).trim();
+    if (!s) return 0;
+    if (s.indexOf(',') > -1) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    var n = parseFloat(s);
+    return isNaN(n) ? 0 : n;
+  }
+
+  // Data no formato "30/09/quarta-feira" (sem ano): o dia da semana ajuda a descobrir o ano
+  function parseDia(s){
+    s = (s == null ? '' : String(s)).trim();
+    if (!s) return null;
+    var m = s.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?[\s\/\-]*(.*)$/);
+    if (!m) return null;
+    var d = +m[1], mo = +m[2];
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var y = m[3] ? +m[3] : null;
+    if (y !== null && y < 100) y += 2000;
+    var wdTxt = (m[4] || '').toLowerCase().trim();
+    var wd = WD.hasOwnProperty(wdTxt) ? WD[wdTxt] : null;
+    if (y === null) {
+      var now = new Date(), cy = now.getFullYear(), lim = now.getTime() + 45 * 864e5;
+      var cands = [cy, cy - 1, cy - 2, cy - 3, cy + 1], achou = null;
+      for (var i = 0; i < cands.length; i++) {
+        var dt = new Date(cands[i], mo - 1, d);
+        if (dt.getMonth() !== mo - 1) continue;
+        if (wd !== null && dt.getDay() !== wd) continue;
+        if (dt.getTime() > lim) continue;
+        achou = cands[i]; break;
+      }
+      y = achou !== null ? achou : cy;
+    }
+    return {k: y * 12 + (mo - 1), dia: y + '-' + mo + '-' + d};
+  }
+
+  // Lê allData (sempre atualizado, inclusive após edições) e devolve as saídas válidas
+  function coletar(semEmp){
+    var rows = (typeof allData !== 'undefined' && Array.isArray(allData)) ? allData : [];
+    var cE = col('escola', 7), cD = col('data', 9), cS = col('saidas', 5), cP = col('produto', 1), cM = col('medida', 3), cEmp = col('emprestimo', 8);
+    var recs = [], semData = 0, minK = 1e9, maxK = -1;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var q = num(r[cS]);
+      if (!(q > 0)) continue;
+      var nome = (r[cE] || '').toString().replace(/\s+/g, ' ').trim();
+      if (!nome) continue;
+      if (semEmp && (r[cEmp] || '').toString().trim()) continue;
+      var dt = parseDia(r[cD]);
+      if (!dt) { semData++; continue; }
+      recs.push({e: nome, ek: nome.toUpperCase(), p: (r[cP] || '').toString().trim(), med: (r[cM] || '').toString().trim(), q: q, k: dt.k, dia: dt.dia});
+      if (dt.k < minK) minK = dt.k;
+      if (dt.k > maxK) maxK = dt.k;
+    }
+    return {recs: recs, semData: semData, minK: minK, maxK: maxK};
+  }
+
+  function agrupar(recs, meses){
+    var idx = {}, E = {};
+    meses.forEach(function(k, i){ idx[k] = i; });
+    recs.forEach(function(r){
+      var e = E[r.ek];
+      if (!e) {
+        e = E[r.ek] = {nome: r.e, q: zeros(meses.length), it: zeros(meses.length), dias: meses.map(function(){ return {}; }), prods: {}};
+      }
+      var i = idx[r.k];
+      e.q[i] += r.q; e.it[i]++; e.dias[i][r.dia] = 1;
+      var pk = r.p.toUpperCase() + '|' + r.med;
+      var p = e.prods[pk] || (e.prods[pk] = {nome: r.p, med: r.med, q: 0});
+      p.q += r.q;
+    });
+    Object.keys(E).forEach(function(k){
+      E[k].en = E[k].dias.map(function(o){ return Object.keys(o).length; });
+    });
+    return E;
+  }
+
+  function stat(q, en, it, modo){
+    var L = q.length, first = -1, com = 0;
+    for (var i = 0; i < L; i++) if (q[i] > 0) { if (first < 0) first = i; com++; }
+    var n = modo === 'primeira' ? (first < 0 ? 0 : L - first) : (modo === 'comentrega' ? com : L);
+    var total = soma(q), ent = soma(en), itens = soma(it);
+    return {n: n, total: total, ent: ent, itens: itens, media: n ? total / n : 0, entM: n ? ent / n : 0, itM: n ? itens / n : 0};
+  }
+
+  function htmlTabela(head, rows, nTot, hl, left){
+    left = left || [0]; hl = hl || [];
+    var h = '<div class="mm-wrap"><table><thead><tr>';
+    head.forEach(function(x, j){ h += '<th' + (left.indexOf(j) > -1 ? ' class="l"' : '') + '>' + esc(x) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    rows.forEach(function(r, i){
+      h += '<tr' + (i >= rows.length - nTot ? ' class="tot"' : '') + '>';
+      r.forEach(function(c, j){
+        var cls = (left.indexOf(j) > -1 ? 'l ' : '') + (hl.indexOf(j) > -1 ? 'hl' : '');
+        h += '<td' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '>' + (typeof c === 'number' ? fmt(c) : esc(c)) + '</td>';
+      });
+      h += '</tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+
+  function cards(st, extraLabel){
+    return '<div class="mm-cards">' +
+      '<div class="mm-card"><div class="l">Total de saídas</div><div class="v">' + fmt(st.total, 0) + '</div></div>' +
+      '<div class="mm-card"><div class="l">' + esc(extraLabel) + '</div><div class="v">' + st.n + '</div></div>' +
+      '<div class="mm-card"><div class="l">Média mensal (qtd.)</div><div class="v">' + fmt(st.media, 1) + '</div></div>' +
+      '<div class="mm-card"><div class="l">Entregas por mês (datas)</div><div class="v">' + fmt(st.entM, 1) + '</div></div>' +
+      '</div>';
+  }
+
+  function gerar(){
+    var body = $('mmBody');
+    var escolaSel = $('mmEscola').value, per = $('mmPeriodo').value, modo = $('mmDivisor').value, semEmp = $('mmSemEmp').checked;
+    var c = coletar(semEmp);
+    if (!c.recs.length) { body.innerHTML = '<p class="mm-note">Nenhuma saída com escola e data válidas foi encontrada.</p>'; last = null; return; }
+
+    var total = c.maxK - c.minK + 1;
+    var N = per === 'all' ? total : Math.min(+per, total);
+    var kIni = c.maxK - N + 1, meses = [], k;
+    for (k = kIni; k <= c.maxK; k++) meses.push(k);
+    var recs = c.recs.filter(function(r){ return r.k >= kIni && r.k <= c.maxK; });
+    var E = agrupar(recs, meses);
+    var periodoTxt = mkLabel(kIni) + ' a ' + mkLabel(c.maxK) + ' (' + N + (N === 1 ? ' mês' : ' meses') + ')';
+    var divTxt = modo === 'periodo' ? 'Média = total ÷ todos os meses do período.' :
+                 modo === 'primeira' ? 'Média = total ÷ meses desde a 1ª entrega de cada escola.' :
+                 'Média = total ÷ somente os meses em que houve entrega.';
+    var nota = 'Período: ' + periodoTxt + '. ' + divTxt + (semEmp ? ' Empréstimos excluídos.' : '') +
+               (c.semData ? ' ' + c.semData + ' linha(s) com saída e sem data válida ficaram de fora.' : '');
+    var labels = meses.map(mkLabel);
+    var html = '<p class="mm-note">' + esc(nota) + '</p>';
+    var rel = {sheets: [], nota: nota};
+
+    if ($('mmVisao').value === 'prod') {
+      var busca = ($('mmBusca').value || '').trim().toUpperCase();
+      var idxm = {}; meses.forEach(function(k, i){ idxm[k] = i; });
+      var P = {};
+      recs.forEach(function(r){
+        if (escolaSel !== '*' && r.ek !== escolaSel) return;
+        if (busca && r.p.toUpperCase().indexOf(busca) === -1) return;
+        var pk = r.p.toUpperCase() + '|' + r.med;
+        var pp = P[pk] || (P[pk] = {nome: r.p, med: r.med, q: zeros(meses.length)});
+        pp.q[idxm[r.k]] += r.q;
+      });
+      var escNome = escolaSel === '*' ? 'todas as escolas / destinos' : (E[escolaSel] ? E[escolaSel].nome : escolaSel);
+      rel.titulo = 'Produtos a entregar por mês — ' + escNome;
+      var lp2 = Object.keys(P).map(function(pk){ var pp = P[pk]; return {p: pp, s: stat(pp.q, zeros(meses.length), zeros(meses.length), modo)}; })
+        .sort(function(a, b){ return b.s.total - a.s.total || a.p.nome.localeCompare(b.p.nome, 'pt-BR'); });
+      if (!lp2.length) { body.innerHTML = html + '<p class="mm-note">Nenhum produto encontrado com esses filtros.</p>'; last = null; return; }
+      var h4 = ['Produto', 'Medida'].concat(labels, ['Total', 'Média/mês', 'Entregar/mês (arred.)']);
+      var l4 = lp2.map(function(o){ return [o.p.nome, o.p.med].concat(o.p.q, [o.s.total, o.s.media, Math.ceil(o.s.media)]); });
+      html += '<div class="mm-h">Produtos — ' + esc(escNome) + ' (' + l4.length + ')</div>' + htmlTabela(h4, l4, 0, [h4.length - 2, h4.length - 1], [0, 1]);
+      body.innerHTML = html;
+      rel.sheets.push({name: 'Produtos', head: h4, rows: l4, tot: 0, left: [0, 1]});
+      last = rel; return;
+    }
+
+    if (escolaSel !== '*') {
+      var e = E[escolaSel];
+      var nome = e ? e.nome : escolaSel;
+      rel.titulo = 'Média mensal de entregas — ' + nome;
+      if (!e) {
+        body.innerHTML = html + '<p class="mm-note"><b>' + esc(nome) + '</b> não tem saídas no período escolhido.</p>';
+        last = null; return;
+      }
+      var st = stat(e.q, e.en, e.it, modo);
+      html += '<div class="mm-h">' + esc(nome) + '</div>' + cards(st, modo === 'periodo' ? 'Meses no período' : 'Meses considerados');
+      var linhas = meses.map(function(_, i){ return [labels[i], e.en[i], e.it[i], e.q[i]]; });
+      linhas.push(['Total', st.ent, st.itens, st.total]);
+      linhas.push(['Média por mês (' + st.n + (st.n === 1 ? ' mês' : ' meses') + ')', st.entM, st.itM, st.media]);
+      var h1 = ['Mês', 'Entregas (datas)', 'Itens', 'Qtd. saída'];
+      html += '<div class="mm-h">Por mês</div>' + htmlTabela(h1, linhas, 2, [3]);
+      rel.sheets.push({name: 'Por mês', head: h1, rows: linhas, tot: 2, left: [0]});
+
+      var prods = Object.keys(e.prods).map(function(pk){ return e.prods[pk]; }).sort(function(a, b){ return b.q - a.q || a.nome.localeCompare(b.nome, 'pt-BR'); });
+      var lp = prods.map(function(p){ return [p.nome, p.med, p.q, st.n ? p.q / st.n : 0]; });
+      var h2 = ['Produto', 'Medida', 'Total no período', 'Média por mês'];
+      html += '<div class="mm-h">Por produto (' + lp.length + ')</div>' + htmlTabela(h2, lp, 0, [3], [0, 1]);
+      rel.sheets.push({name: 'Por produto', head: h2, rows: lp, tot: 0, left: [0, 1]});
+    } else {
+      rel.titulo = 'Média mensal de entregas — todas as escolas / destinos';
+      var ks = Object.keys(E);
+      var lista = ks.map(function(key){ var e2 = E[key]; return {e: e2, st: stat(e2.q, e2.en, e2.it, modo)}; })
+                    .sort(function(a, b){ return b.st.media - a.st.media || a.e.nome.localeCompare(b.e.nome, 'pt-BR'); });
+      var gq = zeros(meses.length), gen = zeros(meses.length), git = zeros(meses.length);
+      lista.forEach(function(o){ for (var i = 0; i < meses.length; i++) { gq[i] += o.e.q[i]; gen[i] += o.e.en[i]; git[i] += o.e.it[i]; } });
+      var gst = stat(gq, gen, git, modo);
+      html += '<div class="mm-h">Todas as escolas / destinos (' + lista.length + ')</div>' + cards(gst, modo === 'periodo' ? 'Meses no período' : 'Meses considerados');
+      var h3 = ['Escola / Destino'].concat(labels, ['Total', 'Meses', 'Média/mês', 'Entregas/mês']);
+      var l3 = lista.map(function(o){ return [o.e.nome].concat(o.e.q, [o.st.total, o.st.n, o.st.media, o.st.entM]); });
+      l3.push(['TOTAL GERAL'].concat(gq, [gst.total, gst.n, gst.media, gst.entM]));
+      var iMedia = 1 + labels.length + 2;
+      html += htmlTabela(h3, l3, 1, [iMedia]);
+      rel.sheets.push({name: 'Todas as escolas', head: h3, rows: l3, tot: 1, left: [0]});
+    }
+    body.innerHTML = html;
+    last = rel;
+  }
+
+  function popularEscolas(preferida){
+    var c = coletar(false), vistos = {}, itens = [];
+    c.recs.forEach(function(r){ if (!vistos[r.ek]) { vistos[r.ek] = 1; itens.push({k: r.ek, n: r.e}); } });
+    itens.sort(function(a, b){ return a.n.localeCompare(b.n, 'pt-BR'); });
+    var sel = $('mmEscola'), atual = preferida || sel.value;
+    var h = '<option value="*">🏫 Todas as escolas / destinos</option>';
+    itens.forEach(function(o){ h += '<option value="' + esc(o.k) + '">' + esc(o.n) + '</option>'; });
+    sel.innerHTML = h;
+    sel.value = vistos[atual] ? atual : '*';
+  }
+
+  function abrir(){
+    var f = $('filtEscola'), pre = f && f.value ? f.value.replace(/\s+/g, ' ').trim().toUpperCase() : '';
+    popularEscolas(pre);
+    var m = $('mmModal'); m.classList.add('open'); m.setAttribute('aria-hidden', 'false');
+    gerar();
+  }
+  function fechar(){ var m = $('mmModal'); m.classList.remove('open'); m.setAttribute('aria-hidden', 'true'); }
+
+  function nomeArquivo(ext){
+    var sel = $('mmEscola'), esc1 = sel.value === '*' ? 'todas' : sel.options[sel.selectedIndex].text;
+    var slug = esc1.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toLowerCase().slice(0, 40);
+    return 'media_mensal_' + slug + '_' + new Date().toISOString().slice(0, 10) + '.' + ext;
+  }
+
+  function exportarXLS(){
+    if (!last) { toast('Gere um relatório primeiro.', 'error'); return; }
+    if (typeof XLSX === 'undefined') { toast('Biblioteca de exportação XLS não carregou.', 'error'); return; }
+    var wb = XLSX.utils.book_new();
+    last.sheets.forEach(function(s){
+      var aoa = [[last.titulo], [last.nota], [], s.head].concat(s.rows);
+      var ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = s.head.map(function(_, i){ return {wch: i === 0 ? 38 : 14}; });
+      XLSX.utils.book_append_sheet(wb, ws, s.name.slice(0, 31));
+    });
+    XLSX.writeFile(wb, nomeArquivo('xlsx'));
+    toast('✅ XLS exportado com sucesso!');
+  }
+
+  function exportarPDF(){
+    if (!last) { toast('Gere um relatório primeiro.', 'error'); return; }
+    if (typeof window.jspdf === 'undefined') { toast('Biblioteca de exportação PDF não carregou.', 'error'); return; }
+    var doc = new window.jspdf.jsPDF({orientation: 'landscape', unit: 'pt', format: 'a4'});
+    var W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    doc.setFontSize(13); doc.text(last.titulo, 40, 34);
+    doc.setFontSize(8.5);
+    var linhasNota = doc.splitTextToSize(last.nota, W - 80);
+    doc.text(linhasNota, 40, 50);
+    var y = 50 + linhasNota.length * 11 + 8;
+    last.sheets.forEach(function(s, i){
+      if (i > 0) { y = doc.lastAutoTable.finalY + 22; if (y > H - 110) { doc.addPage(); y = 40; } }
+      doc.setFontSize(10); doc.text(s.name, 40, y);
+      var left = s.left || [0];
+      doc.autoTable({
+        startY: y + 6,
+        head: [s.head],
+        body: s.rows.map(function(r){ return r.map(function(c){ return typeof c === 'number' ? fmt(c) : c; }); }),
+        styles: {fontSize: 7, cellPadding: 3},
+        headStyles: {fillColor: [26, 107, 62]},
+        theme: 'grid',
+        margin: {left: 40, right: 40, bottom: 34},
+        didParseCell: function(d){
+          if (left.indexOf(d.column.index) === -1) d.cell.styles.halign = 'right';
+          if (d.section === 'body' && d.row.index >= s.rows.length - s.tot) { d.cell.styles.fontStyle = 'bold'; d.cell.styles.fillColor = [234, 247, 240]; }
+        }
+      });
+    });
+    var n = doc.internal.getNumberOfPages();
+    for (var p = 1; p <= n; p++) {
+      doc.setPage(p); doc.setFontSize(8);
+      doc.text('SISTEMA WAGNER RAMOS', 40, H - 16);
+      doc.text('Gerado em ' + new Date().toLocaleString('pt-BR') + '  ·  Página ' + p + ' de ' + n, W - 40, H - 16, {align: 'right'});
+    }
+    doc.save(nomeArquivo('pdf'));
+    toast('✅ PDF exportado com sucesso!');
+  }
+
+  // ── Ligações ──────────────────────────────────────────────
+  var bar = document.querySelector('.tab-actions');
+  if (bar) {
+    var btn = '<button type="button" class="btn-dashboard" id="mmBtn" title="Média de entregas por mês: todas as escolas ou uma escola">📈 Média mensal</button>';
+    var dash = bar.querySelector('.btn-dashboard');
+    if (dash) dash.insertAdjacentHTML('afterend', btn); else bar.insertAdjacentHTML('afterbegin', btn);
+    $('mmBtn').onclick = abrir;
+  }
+  ['mmEscola', 'mmPeriodo', 'mmDivisor', 'mmSemEmp'].forEach(function(id){ $(id).addEventListener('change', gerar); });
+  $('mmVisao').addEventListener('change', function(){
+    $('mmBuscaWrap').style.display = $('mmVisao').value === 'prod' ? '' : 'none';
+    gerar();
+  });
+  $('mmBusca').addEventListener('input', gerar);
+  $('mmClose').onclick = fechar;
+  $('mmFechar').onclick = fechar;
+  $('mmXls').onclick = exportarXLS;
+  $('mmPdf').onclick = exportarPDF;
+  $('mmModal').addEventListener('mousedown', function(e){ if (e.target.id === 'mmModal') fechar(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && $('mmModal').classList.contains('open')) fechar();
+  });
+  window.abrirMediaMensal = abrir;
+})();
+</script>
+
 </body>
 </html>
