@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Invest Ramos</title>
+<meta name="claude:search" content="Painel pessoal para acompanhar uma carteira de ações, FIIs e BDRs: registra quantidades, preço médio e proventos, confere cotações online e sugere o próximo aporte conforme a meta de alocação. Visual limpo, em modo claro e escuro. Parecido com uma planilha de carteira de investimentos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1c2430;--mu:#667085;--bd:#e3e6eb;--ac:#0f6e56;--ac2:#e1f5ee;--ng:#b42318;--ps:#0f6e56;--wn:#b54708;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12161c;--card:#1b222b;--tx:#e8ecf1;--mu:#9aa6b4;--bd:#2c3642;--ac:#3ecf9f;--ac2:#14352b;--ng:#ff8a80;--ps:#3ecf9f;--wn:#f5b25c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12161c;--card:#1b222b;--tx:#e8ecf1;--mu:#9aa6b4;--bd:#2c3642;--ac:#3ecf9f;--ac2:#14352b;--ng:#ff8a80;--ps:#3ecf9f;--wn:#f5b25c;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--ac);color:#fff;padding:18px 16px}
+header h1{margin:0;font-size:22px;letter-spacing:.3px}header p{margin:2px 0 0;opacity:.9;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:14px 12px 30px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+h2{margin:0 0 10px;font-size:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.k span{display:block;color:var(--mu);font-size:12px}.k b{font-size:18px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+button{background:var(--ac);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;font-weight:600;cursor:pointer}
+button.g{background:transparent;color:var(--ng);padding:4px 8px}
+.muted{color:var(--mu);font-size:13px;margin:6px 0}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:860px;font-size:13px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:top}
+th{color:var(--mu);font-weight:600;font-size:12px}
+input,select{background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:6px;padding:5px 6px;font:inherit;max-width:100%}
+td input[type=number]{width:84px}td input.nt{width:130px}
+.sm{display:block;color:var(--mu);font-size:11px}
+.ps{color:var(--ps)}.ng{color:var(--ng)}.wn{color:var(--wn)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row label{font-size:12px;color:var(--mu);display:grid;gap:3px}
+.sg{display:grid;gap:6px;margin-top:10px}.sg div{background:var(--ac2);border-radius:8px;padding:8px 10px}
+a{color:var(--ac)}footer{color:var(--mu);font-size:12px}details{font-size:13px}details ul{margin:8px 0 0;padding-left:18px}details li{margin:4px 0}.hs{display:grid;gap:4px;margin-top:10px;max-height:260px;overflow:auto}.hs div{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--bd);padding:4px 0;font-size:13px}button.s{background:var(--ac2);color:var(--ac);padding:5px 10px}h3{font-size:13px;margin:14px 0 4px}.br{display:grid;grid-template-columns:96px 1fr 120px;gap:8px;align-items:center;font-size:12px;margin:3px 0}.br i{display:block;height:8px;background:var(--bd);border-radius:4px;overflow:hidden}.br u{display:block;height:100%;background:var(--ac);text-decoration:none}.dp{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}.ac{border:1px solid var(--bd);border-radius:10px;padding:10px}.ac svg{width:100%;height:auto}.gl li{margin:4px 0}#lg{min-width:420px}
+</style></head><body>
+<header><h1>Invest Ramos</h1><p>Conferência e decisão da sua carteira de dividendos</p></header>
+<main>
+<section class="kpis" id="kpis"></section>
+<details class="card" open><summary><b>Como preencher</b></summary><ul><li><b>Qtd:</b> quantas unidades você tem de fato. Ordem pendente fica com 0.</li><li><b>Preço médio:</b> total pago ÷ quantidade, em R$ (ex.: 3 cotas do GARE11 a R$8,10 cada → Qtd 3, Preço médio 8,10).</li><li><b>Cotação:</b> preenchida pelo botão Verificar cotações online. Não digite.</li><li><b>Peso / meta:</b> o peso é calculado. Na meta, digite o percentual que deseja para o ativo (o ideal é somar 100%).</li><li><b>Proventos (R$):</b> some tudo o que o ativo já pagou a você (dividendos, rendimentos, JCP).</li><li><b>Status:</b> Executada ou Pendente, conforme a ordem no app da corretora.</li><li><b>Minha nota:</b> anotação livre, como motivo da compra ou data de revisão.</li><li><b>Próximo aporte:</b> digite o valor e veja quantas unidades comprar para chegar mais perto das metas.</li><li><b>Histórico:</b> toda alteração é salva. Use Desfazer ou volte a um ponto da lista.</li><li><b>Tempo real:</b> não existe cotação gratuita em tempo real. As fontes gratuitas têm atraso de cerca de 30 minutos.</li></ul></details>
+<section class="card">
+<div class="bar"><h2>Carteira</h2><button id="chk">Verificar cotações online</button></div>
+<p class="muted" id="msg" role="status">Preencha quantidade e preço médio de cada ativo. A verificação online busca cotação e último provento.</p>
+<div class="sc"><table id="tb"></table></div>
+</section>
+<section class="card">
+<h2>Próximo aporte</h2>
+<div class="row"><label>Valor do aporte (R$)<input type="number" id="ap" min="0" step="10"></label></div>
+<div class="sg" id="sug"></div>
+</section>
+<section class="card">
+<h2>Adicionar ativo</h2>
+<div class="row">
+<label>Código<input id="nt" placeholder="Ex.: BBAS3" maxlength="10"></label>
+<label>Tipo<select id="ntp"><option>FII</option><option>Ação</option><option>BDR</option></select></label>
+<label>Meta (%)<input type="number" id="nal" min="0" max="100" step="0.5" value="5"></label>
+<button id="add">Adicionar</button>
+</div>
+</section>
+<section class="card"><h2>Painel do analista</h2><div id="pn"></div></section>
+<section class="card"><h2>Registrar compra ou provento</h2><p class="muted">Compra atualiza quantidade e preço médio sozinho. Provento soma ao total recebido do ativo.</p><div class="row"><label>Ativo<select id="mv"></select></label><label>Tipo<select id="mt"><option>Compra</option><option>Provento</option></select></label><label>Quantidade<input type="number" id="mq" min="0" step="any"></label><label>Preço por unidade (compra) ou valor recebido (provento), em R$<input type="number" id="mp" min="0" step="any"></label><label>Data<input type="date" id="md"></label><button id="mg">Registrar</button></div><div class="sc"><table id="lg"></table></div></section>
+<section class="card"><h2>Análise por ativo</h2><p class="muted">Cada ativo tem gráfico e indicadores próprios. Ao adicionar um ativo novo, ele aparece aqui automaticamente.</p><div class="dp" id="dp"></div></section>
+<section class="card"><h2>Histórico e backup</h2><p class="muted">Cada alteração fica registrada (até 40). Voltar a um ponto também fica registrado, então dá para desfazer a reversão.</p><div class="row"><button id="undo">Desfazer última alteração</button><button id="bk" class="s">Baixar backup (JSON)</button><label>Restaurar backup<input type="file" id="rs" accept=".json"></label></div><div class="hs" id="hs"></div></section>
+<section class="card"><h2>Cotações com mais frequência (opcional)</h2><p class="muted">Crie um token grátis em brapi.dev e cole abaixo. Funciona quando você abre o arquivo baixado no seu computador ou celular; na versão hospedada o navegador bloqueia. O plano grátis tem atraso de cerca de 30 min e 1.000 consultas por mês (1 por ativo a cada atualização).</p><div class="row"><label>Token Brapi<input type="password" id="tk" autocomplete="off"></label></div></section>
+<footer>Seus dados ficam salvos somente neste navegador. A busca online usa IA e pode trazer valores defasados ou errados: confirme sempre no app da corretora. Conteúdo educacional, não é recomendação de investimento.</footer>
+</main>
+<script>
+const K="investramos.v1",$=s=>document.querySelector(s);
+const D=[["GARE11","FII",18.75],["KNCR11","FII",18.75],["MXRF11","FII",12.5],["BBSE3","Ação",12.5],["EGIE3","Ação",12.5],["SAUD3","Ação",10],["MSFT34","BDR",7.5],["JNJB34","BDR",7.5]];
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!Array.isArray(S.a))S={aporte:200,a:D.map(([t,tipo,alvo])=>({t,tipo,alvo,q:0,pm:0,div:0,st:/MSFT34|JNJB34/.test(t)?"Pendente":"Executada",nota:"",px:0,data:"",prov:null,info:"",fonte:""}))};
+let H=[];try{H=JSON.parse(localStorage.getItem(K+".h"))||[]}catch(e){}let last=JSON.stringify(S);
+const save=(l,q)=>{const cur=JSON.stringify(S);if(cur!==last&&!q){H.unshift({t:Date.now(),l:l||"Alteração",s:last});H=H.slice(0,40)}last=cur;try{localStorage.setItem(K,cur);localStorage.setItem(K+".h",JSON.stringify(H))}catch(e){}};
+const esc=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=v=>{const x=parseFloat(String(v).replace(",","."));return isFinite(x)?x:0};
+const R=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const P=v=>v.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+const pr=x=>x.px||x.pm, val=x=>x.q*pr(x);
+function render(){norm();
+const tot=S.a.reduce((s,x)=>s+val(x),0),inv=S.a.reduce((s,x)=>s+x.q*x.pm,0),dv=S.a.reduce((s,x)=>s+x.div,0),res=S.a.reduce((s,x)=>s+(x.px&&x.pm?x.q*(x.px-x.pm):0),0);
+$("#kpis").innerHTML=[["Valor da carteira",R(tot)],["Investido",R(inv)],["Resultado",R(res)],["Proventos recebidos",R(dv)]].map(([a,b])=>`<div class="k"><span>${a}</span><b>${b}</b></div>`).join("");
+const inp=(i,f,v,k)=>`<input ${k?'class="nt" data-k="t"':'type="number" step="any" min="0"'} data-i="${i}" data-f="${f}" value="${esc(v||"")}">`;
+$("#tb").innerHTML="<thead><tr><th>Ativo</th><th>Qtd</th><th>Preço médio</th><th>Cotação</th><th>Valor</th><th>Resultado</th><th>Peso / meta</th><th>Proventos (R$)</th><th>Status</th><th>Minha nota</th><th></th></tr></thead><tbody>"+S.a.map((x,i)=>{
+const w=tot?val(x)/tot*100:0,rp=x.px&&x.pm?(x.px/x.pm-1)*100:null,al=[];
+if(rp!==null&&rp<-15)al.push('<span class="ng">Queda acima de 15%</span>');
+if(w>x.alvo+5)al.push('<span class="wn">Acima da meta</span>');
+if(x.prov===0)al.push('<span class="ng">Sem provento recente</span>');
+const f=/^https:\/\//.test(x.fonte)?` <a href="${esc(x.fonte)}" target="_blank" rel="noopener">fonte</a>`:"";
+return `<tr><td><b>${esc(x.t)}</b><span class="sm">${esc(x.tipo)}</span>${al.map(a=>`<span class="sm">${a}</span>`).join("")}</td><td>${inp(i,"q",x.q)}</td><td>${inp(i,"pm",x.pm)}</td><td>${x.px?R(x.px):"—"}<span class="sm">${esc(x.data)}${x.prov!=null?" · prov. "+R(x.prov):""}</span><span class="sm">${esc(x.info)}${f}</span></td><td>${R(val(x))}</td><td class="${rp===null?"":rp>=0?"ps":"ng"}">${rp===null?"—":P(rp)}</td><td>${P(w)} / ${inp(i,"alvo",x.alvo)}</td><td>${inp(i,"div",x.div)}</td><td><select data-i="${i}" data-f="st" data-k="t"><option${x.st==="Executada"?" selected":""}>Executada</option><option${x.st==="Pendente"?" selected":""}>Pendente</option></select></td><td>${inp(i,"nota",x.nota,1)}</td><td><button class="g" data-del="${i}" title="Remover">✕</button></td></tr>`}).join("")+"</tbody>";
+$("#ap").value=S.aporte;sug();hist();deep()}
+function sug(){
+let ap=n(S.aporte);const cur=S.a.map(val),tot=cur.reduce((s,v)=>s+v,0)+ap,buy={};
+for(let k=0;k<60;k++){let b=-1,bd=0;S.a.forEach((x,i)=>{const p=pr(x);if(p>0&&p<=ap){const d=x.alvo/100*tot-cur[i];if(d>bd){bd=d;b=i}}});if(b<0)break;const p=pr(S.a[b]);ap-=p;cur[b]+=p;buy[b]=(buy[b]||0)+1}
+const l=Object.keys(buy).map(i=>`<div><b>${buy[i]}× ${esc(S.a[i].t)}</b> · cerca de ${R(buy[i]*pr(S.a[i]))}</div>`);
+$("#sug").innerHTML=l.length?l.join("")+`<div class="muted">Sobra aproximada: ${R(ap)}. A sugestão compra o que está mais abaixo da meta, usando a cotação (ou o preço médio).</div>`:'<div class="muted">Informe preço médio ou verifique as cotações e defina o valor do aporte para ver a sugestão.</div>'}
+$("#tb").addEventListener("change",e=>{const el=e.target,i=el.dataset.i;if(i==null)return;S.a[i][el.dataset.f]=el.dataset.k==="t"?el.value:n(el.value);save(S.a[i].t+": "+el.dataset.f);render()});
+$("#tb").addEventListener("click",e=>{const d=e.target.dataset.del;if(d==null)return;if(S.a[d].q>0&&!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent="Confirmar?";return}S.a.splice(d,1);save();render()});
+$("#ap").addEventListener("change",e=>{S.aporte=n(e.target.value);save();sug()});
+$("#add").onclick=()=>{const t=$("#nt").value.trim().toUpperCase();if(!/^[A-Z0-9]{4,10}$/.test(t)||S.a.some(x=>x.t===t))return;S.a.push({t,tipo:$("#ntp").value,alvo:n($("#nal").value),q:0,pm:0,div:0,st:"Executada",nota:"",px:0,data:"",prov:null,info:"",fonte:""});$("#nt").value="";save();render()};
+$("#chk").onclick=async()=>{const m=$("#msg");m.textContent="Consultando cotações…";const tk=localStorage.getItem(K+".tk");if(tk){const c=await brapi(tk);if(c>0){save("",1);render();$("#msg").textContent=c+" de "+S.a.length+" ativos atualizados pela Brapi (atraso de até 30 min). Confira no app da corretora.";return}}
+try{const sm=await claude.use("sample");if(!sm){m.textContent="Verificação online indisponível nesta visualização. Informe os valores manualmente.";return}
+let ws=false;try{ws=!!(await sm.limits()).webSearch}catch(e){}
+const r=await sm.json(`Hoje é ${new Date().toLocaleDateString("pt-BR")}. Busque na web a cotação mais recente em reais (B3) e o último provento por cota anunciado de: ${S.a.map(x=>x.t).join(", ")}. Responda SOMENTE um JSON no formato {"TICKER":{"preco":número,"data":"dd/mm/aaaa","provento":número ou null,"nota":"até 100 caracteres sobre fato recente relevante","fonte":"https://..."}}. Use null se não encontrar. Não invente valores.`,{webSearch:ws,cache:false});
+let c=0;S.a.forEach(x=>{const d=r&&r[x.t];if(d&&n(d.preco)>0){x.px=n(d.preco);pushPx(x);x.data=String(d.data||"");x.prov=d.provento==null?null:n(d.provento);x.info=String(d.nota||"");x.fonte=String(d.fonte||"");c++}});
+save("",1);render();$("#msg").textContent=c+" de "+S.a.length+" ativos atualizados"+(ws?"":" (sem busca na web: valores podem estar defasados)")+". Confira no app da corretora."}
+catch(e){m.textContent="Não foi possível verificar agora"+(e&&e.code==="not_granted"?": permissão negada.":".")}};
+function norm(){S.log=S.log||[];S.p=Object.assign({meta:0,res:0,gasto:0,prazo:0},S.p);S.a.forEach(x=>{x.hist=x.hist||[];['dy','pvp','pl'].forEach(k=>x[k]=x[k]||0);x.setor=x.setor||''})}
+function pushPx(x){norm();const L=x.hist,u=L[L.length-1],d=Date.now();if(!u||u[1]!==x.px||d-u[0]>36e5){L.push([d,x.px]);if(L.length>90)L.shift()}}
+function bar(l,v,t){return `<div class="br"><span>${esc(l)}</span><i><u style="width:${Math.min(100,Math.max(0,v))}%"></u></i><b>${P(v)}${t==null?'':' / '+P(t)}</b></div>`}
+function fld(i,f,l,v,k){return `<label>${l}<input ${k?'data-k="t"':'type="number" step="any" min="0"'} data-i="${i}" data-f="${f}" value="${esc(v||'')}"></label>`}
+function chart(x){const L=x.hist;if(L.length<2)return '<p class="muted">Gráfico: registre ao menos 2 cotações (botão Verificar cotações ou cotação manual).</p>';const ys=L.map(a=>a[1]).concat(x.pm?[x.pm]:[]),lo=Math.min(...ys),hi=Math.max(...ys),r=(hi-lo)||1,W=300,V=100,X=i=>8+i*(W-16)/(L.length-1),Y=v=>V-10-(v-lo)/r*(V-24);return `<svg viewBox="0 0 ${W} ${V}" role="img" aria-label="Cotação de ${esc(x.t)}"><polyline fill="none" stroke="var(--ac)" stroke-width="2" points="${L.map((a,i)=>X(i).toFixed(1)+','+Y(a[1]).toFixed(1)).join(' ')}"/>${x.pm?`<line x1="0" x2="${W}" y1="${Y(x.pm)}" y2="${Y(x.pm)}" stroke="var(--wn)" stroke-dasharray="4 3"/>`:''}<text x="6" y="11" font-size="10" fill="var(--mu)">${R(hi)}</text><text x="6" y="${V-1}" font-size="10" fill="var(--mu)">${R(lo)}</text></svg><span class="sm">Verde: cotações registradas (${L.length}). Tracejado: seu preço médio.</span>`}
+function deep(){norm();const tot=S.a.reduce((s,x)=>s+val(x),0),p=S.p,rend=S.a.reduce((s,x)=>s+val(x)*x.dy/100,0)/12,cob=p.gasto?p.res/p.gasto:0,mx=S.a.reduce((b,x)=>!b||val(x)>val(b)?x:b,null);
+const grp=f=>{const o={};S.a.forEach(x=>{const k=x[f]||'Sem setor';o[k]=(o[k]||0)+val(x)});return Object.keys(o).map(k=>bar(k,tot?o[k]/tot*100:0)).join('')};
+const g=[],mt=S.a.reduce((s,x)=>s+x.alvo,0);if(Math.abs(mt-100)>.5)g.push('As metas somam '+P(mt)+' (o ideal é 100%).');
+S.a.forEach(x=>{const m=[];if(!x.q&&x.st!=='Pendente')m.push('quantidade');if(x.q&&!x.pm)m.push('preço médio');if(!x.px)m.push('cotação');if(!x.setor)m.push('setor');if(!x.dy)m.push('DY 12m');if(!x.pvp)m.push('P/VP');if(x.tipo==='Ação'&&!x.pl)m.push('P/L');if(m.length)g.push(x.t+': falta '+m.join(', ')+'.')});
+if(!p.gasto)g.push('Gasto mensal não informado: sem ele não dá para medir a reserva de emergência.');if(p.gasto&&!p.res)g.push('Reserva de emergência não informada.');if(p.gasto&&p.res&&cob<3)g.push('A reserva cobre '+cob.toFixed(1)+' meses; o usual é 3 a 6 meses antes de investir em renda variável.');
+if(!p.meta)g.push('Renda mensal desejada não informada: sem ela não dá para medir o progresso.');if(!p.prazo)g.push('Prazo do objetivo não informado.');if(!S.log.length)g.push('Nenhuma compra ou provento registrado com data: use Registrar compra ou provento.');
+if(tot&&mx&&val(mx)/tot>.3)g.push(mx.t+' pesa '+P(val(mx)/tot*100)+' da carteira: concentração alta.');
+$('#pn').innerHTML=`<div class="row">${[['meta','Renda mensal desejada (R$)'],['gasto','Gasto mensal (R$)'],['res','Reserva de emergência (R$)'],['prazo','Prazo (anos)']].map(([a,b])=>`<label>${b}<input type="number" min="0" step="any" data-p="${a}" value="${p[a]||''}"></label>`).join('')}</div><div class="kpis" style="margin-top:10px"><div class="k"><span>Renda mensal estimada (pelo DY informado)</span><b>${R(rend)}</b><span>${p.meta?P(rend/p.meta*100)+' da meta':'defina a meta'}</span></div><div class="k"><span>Reserva cobre</span><b>${p.gasto?cob.toFixed(1)+' meses':'—'}</b></div><div class="k"><span>Maior posição</span><b>${mx&&tot?esc(mx.t)+' '+P(val(mx)/tot*100):'—'}</b></div></div><h3>Peso atual / meta</h3>${S.a.map(x=>bar(x.t,tot?val(x)/tot*100:0,x.alvo)).join('')}<h3>Por tipo</h3>${grp('tipo')}<h3>Por setor</h3>${grp('setor')}<h3>O que falta para uma análise mais precisa</h3>${g.length?`<ul class="gl">${g.map(s=>`<li>${esc(s)}</li>`).join('')}</ul>`:'<p class="muted">Nenhuma lacuna encontrada.</p>'}`;
+const cv=$('#mv').value;$('#mv').innerHTML=S.a.map(x=>`<option>${esc(x.t)}</option>`).join('');if(cv)$('#mv').value=cv;
+$('#lg').innerHTML='<thead><tr><th>Data</th><th>Ativo</th><th>Tipo</th><th>Qtd</th><th>Valor (R$)</th></tr></thead><tbody>'+S.log.slice(0,15).map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.a)}</td><td>${esc(l.t)}</td><td>${l.q||''}</td><td>${R(l.p)}</td></tr>`).join('')+'</tbody>';
+$('#dp').innerHTML=S.a.map((x,i)=>{const yc=x.px&&x.pm&&x.dy?x.px*x.dy/x.pm:0;return `<div class="ac"><div class="bar"><b>${esc(x.t)}</b><span class="sm">${esc(x.tipo)} · ${x.st}</span></div>${chart(x)}<div class="row">${fld(i,'setor','Setor',x.setor,1)}${fld(i,'dy','DY 12m (%)',x.dy)}${fld(i,'pvp','P/VP',x.pvp)}${x.tipo==='Ação'?fld(i,'pl','P/L',x.pl):''}${fld(i,'px','Cotação manual (R$)',x.px)}</div><p class="muted">${yc?'DY sobre o seu custo: cerca de '+P(yc)+'. ':''}${x.pvp?(x.pvp>1?'Negociado com ágio':'Negociado com desconto')+' sobre o valor patrimonial. ':''}${x.div?'Proventos recebidos: '+R(x.div)+'.':''}</p></div>`}).join('')}
+$('#pn').onchange=e=>{const k=e.target.dataset.p;if(!k)return;S.p[k]=n(e.target.value);save('Perfil do investidor');render()};
+$('#dp').onchange=e=>{const el=e.target,i=el.dataset.i;if(i==null)return;const f=el.dataset.f;S.a[i][f]=el.dataset.k==='t'?el.value:n(el.value);if(f==='px')pushPx(S.a[i]);save(S.a[i].t+': '+f);render()};
+$('#mg').onclick=()=>{const x=S.a[$('#mv').selectedIndex];if(!x)return;const t=$('#mt').value,q=n($('#mq').value),p=n($('#mp').value),d=$('#md').value||new Date().toISOString().slice(0,10);if(t==='Compra'){if(q<=0||p<=0)return;x.pm=(x.q*x.pm+q*p)/(x.q+q);x.q+=q;x.st='Executada'}else{if(p<=0)return;x.div+=p}S.log.unshift({d,a:x.t,t,q:t==='Compra'?q:0,p:t==='Compra'?q*p:p});S.log=S.log.slice(0,200);save(t+' '+x.t);$('#mq').value='';$('#mp').value='';render()};
+function hist(){$("#hs").innerHTML=H.length?H.map((h,i)=>`<div><span>${new Date(h.t).toLocaleString("pt-BR")} · ${esc(h.l)}</span><button class="s" data-h="${i}">Voltar antes disso</button></div>`).join(""):'<div class="muted">Nenhuma alteração registrada ainda.</div>'}
+function back(i){const h=H[i];if(!h)return;S=JSON.parse(h.s);save("Reversão: "+h.l);render()}
+async function brapi(tk){let c=0;for(const x of S.a){try{const r=await fetch("https://brapi.dev/api/quote/"+encodeURIComponent(x.t),{headers:{Authorization:"Bearer "+tk}});if(!r.ok)continue;const j=await r.json(),q=j.results&&j.results[0];if(q&&n(q.regularMarketPrice)>0){x.px=n(q.regularMarketPrice);pushPx(x);x.data=q.regularMarketTime?new Date(q.regularMarketTime).toLocaleString("pt-BR"):"";x.info="Brapi, atraso de até 30 min";x.fonte="";c++}}catch(e){}}return c}
+$("#hs").onclick=e=>{const i=e.target.dataset.h;if(i!=null)back(+i)};
+$("#undo").onclick=()=>back(0);
+$("#tk").value=localStorage.getItem(K+".tk")||"";$("#tk").onchange=e=>{try{localStorage.setItem(K+".tk",e.target.value.trim())}catch(x){}};
+$("#bk").onclick=async()=>{const d=JSON.stringify({S,H},null,1),f="invest-ramos-backup.json";try{const dl=window.claude&&await claude.use("downloads");if(dl){await dl.save({filename:f,data:d});return}}catch(e){}const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([d],{type:"application/json"}));a.download=f;a.click()};
+$("#rs").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text()),s=j.S||j;if(!Array.isArray(s.a))throw 0;S=s;save("Backup restaurado");render()}catch(x){$("#msg").textContent="Arquivo de backup inválido."}e.target.value=""};
+render();
+</script></body></html>
